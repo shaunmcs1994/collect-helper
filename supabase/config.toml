@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.shopify-unfulfill]
 verify_jwt = false
+
+[functions.pin-login]
+verify_jwt = false

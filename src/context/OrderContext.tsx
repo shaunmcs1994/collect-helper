@@ -82,7 +82,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   const [syncWarnings, setSyncWarnings] = useState<SyncWarnings | null>(null);
   const [printLogs, setPrintLogs] = useState<PrintLog[]>([]);
   const [printWarnings, setPrintWarnings] = useState<PrintWarning[]>([]);
-  const { user, displayName } = useAuth();
+  const { user, displayName, allowedLocation, profileLoaded } = useAuth();
 
   // Load data from Supabase on mount and when user changes
   useEffect(() => {
@@ -94,6 +94,9 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return;
     }
+
+    // Wait until we know which shops this staff member may see
+    if (!profileLoaded) return;
 
     loadOrders();
     loadProductEmojis();
@@ -137,7 +140,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       supabase.removeChannel(ordersChannel);
       supabase.removeChannel(emojisChannel);
     };
-  }, [user]);
+  }, [user, profileLoaded, allowedLocation]);
 
   // Compute print warnings whenever orders or printLogs change
   useEffect(() => {
@@ -183,11 +186,15 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       const data: any[] = [];
       const pageSize = 1000;
       for (let from = 0; ; from += pageSize) {
-        const { data: page, error } = await supabase
+        let query = supabase
           .from('orders')
           .select('*')
-          .in('collection_date', christmasDates())
+          .in('collection_date', christmasDates());
+        // Staff limited to one shop only load that shop's orders
+        if (allowedLocation) query = query.eq('collection_location', allowedLocation);
+        const { data: page, error } = await query
           .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
           .range(from, from + pageSize - 1);
         if (error) throw error;
         data.push(...(page || []));

@@ -40,7 +40,11 @@ export function Navigation() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { getRemainingCount, orders } = useOrders();
-  const { user, displayName, userRole, signOut } = useAuth();
+  const { user, displayName, userRole, allowedLocation, signOut } = useAuth();
+  // Upload and Backup replace every shop's orders, so one-shop staff don't get them
+  const visibleNavItems = allowedLocation
+    ? navItems.filter((item) => item.path !== '/upload' && item.path !== '/backup')
+    : navItems;
   const remaining = getRemainingCount();
 
   const handleSignOut = async () => {
@@ -68,7 +72,7 @@ export function Navigation() {
                       {displayName || user.email}
                     </span>
                     <span className="text-xs text-muted-foreground capitalize">
-                      {userRole || 'Staff'}
+                      {allowedLocation ? `${allowedLocation} only` : userRole || 'Staff'}
                     </span>
                   </div>
                 </Button>
@@ -94,7 +98,7 @@ export function Navigation() {
         )}
 
         <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             
@@ -143,7 +147,7 @@ export function Navigation() {
                     <div className="flex flex-col">
                       <span>{displayName || user.email}</span>
                       <span className="text-xs text-muted-foreground capitalize">
-                        {userRole || 'Staff'}
+                        {allowedLocation ? `${allowedLocation} only` : userRole || 'Staff'}
                       </span>
                     </div>
                   </DropdownMenuLabel>
@@ -169,7 +173,7 @@ export function Navigation() {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <nav className="absolute top-full left-0 right-0 bg-background border-b border-border shadow-lg">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
               

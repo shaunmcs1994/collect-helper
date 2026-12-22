@@ -8,6 +8,11 @@ interface AuthContextType {
   isLoading: boolean;
   userRole: 'admin' | 'collector' | null;
   displayName: string | null;
+  /** When set, this staff member only sees orders for this shop. */
+  allowedLocation: string | null;
+  /** True once the signed-in staff member's details have loaded. */
+  profileLoaded: boolean;
+  signInWithPin: (pin: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, displayName: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -21,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [userRole, setUserRole] = useState<'admin' | 'collector' | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [allowedLocation, setAllowedLocation] = useState<string | null>(null);
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
 
   // Session keepalive - refresh every 10 minutes to prevent timeout
   useEffect(() => {
@@ -72,6 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           setUserRole(null);
           setDisplayName(null);
+          setAllowedLocation(null);
+          setProfileUserId(null);
         }
       }
     );
@@ -106,15 +115,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Fetch profile
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('display_name')
+        .select('display_name, allowed_location')
         .eq('user_id', userId)
         .single();
       
       if (profileData) {
         setDisplayName(profileData.display_name);
       }
+      setAllowedLocation(profileData?.allowed_location ?? null);
     } catch (error) {
       console.error('Error fetching user data:', error);
+    } finally {
+      setProfileUserId(userId);
     }
   };
 
@@ -135,6 +147,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error as Error | null };
   };
 
+  const signInWithPin = async (pin: string) => {
+    // Must match the account the pin-login function creates for a PIN
+    const credentials = {
+      email: `pin-${pin}@pin.buzzybee.co.uk`,
+      password: `buzzybee-pin-${pin}`,
+    };
+
+    let { error } = await supabase.auth.signInWithPassword(credentials);
+    if (error) {
+      // First use of this PIN: set its account up, then sign in again
+      const { error: setupError } = await supabase.functions.invoke('pin-login', { body: { pin } });
+      if (setupError) {
+        const status = (setupError as any)?.context?.status;
+        return { error: new Error(status === 401 ? 'Wrong PIN' : 'Could not sign in. Please try again.') };
+      }
+      ({ error } = await supabase.auth.signInWithPassword(credentials));
+    }
+
+    return { error: error ? new Error('Could not sign in. Please try again.') : null };
+  };
+
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -150,6 +183,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUserRole(null);
     setDisplayName(null);
+    setAllowedLocation(null);
+    setProfileUserId(null);
   };
 
   return (
@@ -159,6 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       userRole,
       displayName,
+      allowedLocation,
+      profileLoaded: !!user && profileUserId === user.id,
+      signInWithPin,
       signUp,
       signIn,
       signOut,

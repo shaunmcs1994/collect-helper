@@ -1,26 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
-import { z } from 'zod';
+import { Loader2, Delete } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-const emailSchema = z.string().email('Please enter a valid email address');
-const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+const PIN_LENGTH = 4;
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [pin, setPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; displayName?: string }>({});
-  
-  const { signIn, signUp, user, isLoading } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+
+  const { signInWithPin, user, isLoading } = useAuth();
   const navigate = useNavigate();
 
   // Redirect if already logged in
@@ -30,99 +24,44 @@ export default function Auth() {
     }
   }, [user, isLoading, navigate]);
 
-  const validateForm = () => {
-    const newErrors: { email?: string; password?: string; displayName?: string } = {};
-    
-    try {
-      emailSchema.parse(email);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.email = e.errors[0].message;
+  // Sign in as soon as the last digit is entered
+  useEffect(() => {
+    if (pin.length !== PIN_LENGTH) return;
+    let cancelled = false;
+    (async () => {
+      setIsSubmitting(true);
+      const { error } = await signInWithPin(pin);
+      if (cancelled) return;
+      if (error) {
+        setError(error.message);
+        setPin('');
       }
-    }
-
-    try {
-      passwordSchema.parse(password);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        newErrors.password = e.errors[0].message;
-      }
-    }
-
-    if (!isLogin && !displayName.trim()) {
-      newErrors.displayName = 'Please enter your name';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      if (isLogin) {
-        const { error } = await signIn(email, password);
-        
-        if (error) {
-          if (error.message.includes('Invalid login credentials')) {
-            toast({
-              title: 'Login Failed',
-              description: 'Invalid email or password. Please try again.',
-              variant: 'destructive',
-            });
-          } else {
-            toast({
-              title: 'Login Failed',
-              description: error.message,
-              variant: 'destructive',
-            });
-          }
-          return;
-        }
-
-        toast({
-          title: 'Welcome back!',
-          description: 'You have successfully logged in.',
-        });
-        navigate('/');
-      } else {
-        const { error } = await signUp(email, password, displayName);
-        
-        if (error) {
-          if (error.message.includes('User already registered')) {
-            toast({
-              title: 'Sign Up Failed',
-              description: 'An account with this email already exists. Please log in instead.',
-              variant: 'destructive',
-            });
-            setIsLogin(true);
-          } else {
-            toast({
-              title: 'Sign Up Failed',
-              description: error.message,
-              variant: 'destructive',
-            });
-          }
-          return;
-        }
-
-        toast({
-          title: 'Account Created!',
-          description: 'You can now start using the order management system.',
-        });
-        navigate('/');
-      }
-    } finally {
       setIsSubmitting(false);
-    }
-  };
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin]);
+
+  const addDigit = useCallback((digit: string) => {
+    setError(null);
+    setPin((current) => (current.length >= PIN_LENGTH ? current : current + digit));
+  }, []);
+
+  const removeDigit = useCallback(() => {
+    setPin((current) => (current.length >= PIN_LENGTH ? current : current.slice(0, -1)));
+  }, []);
+
+  // Allow typing the PIN on a keyboard too
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (/^\d$/.test(e.key)) addDigit(e.key);
+      else if (e.key === 'Backspace') removeDigit();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [addDigit, removeDigit]);
 
   if (isLoading) {
     return (
@@ -134,98 +73,74 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-amber-50 to-orange-100">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="text-4xl mb-2">🐝</div>
           <CardTitle className="text-2xl">Buzzy Bee Orders</CardTitle>
-          <CardDescription>
-            {isLogin ? 'Sign in to manage orders' : 'Create a staff account'}
-          </CardDescription>
+          <CardDescription className="text-base">Enter your PIN</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
-              <div className="space-y-2">
-                <Label htmlFor="displayName">Your Name</Label>
-                <Input
-                  id="displayName"
-                  type="text"
-                  placeholder="e.g. John Smith"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  disabled={isSubmitting}
-                />
-                {errors.displayName && (
-                  <p className="text-sm text-destructive">{errors.displayName}</p>
+          <div
+            className="flex justify-center gap-4 mb-4"
+            role="status"
+            aria-label={`${pin.length} of ${PIN_LENGTH} digits entered`}
+          >
+            {Array.from({ length: PIN_LENGTH }).map((_, i) => (
+              <div
+                key={i}
+                className={cn(
+                  'w-5 h-5 rounded-full border-2 border-primary transition-colors',
+                  i < pin.length ? 'bg-primary' : 'bg-transparent'
                 )}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isSubmitting}
               />
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isSubmitting}
-              />
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
-              )}
-            </div>
-
-            <Button 
-              type="submit" 
-              className="w-full" 
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isLogin ? 'Signing in...' : 'Creating account...'}
-                </>
-              ) : (
-                isLogin ? 'Sign In' : 'Create Account'
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsLogin(!isLogin);
-                setErrors({});
-              }}
-              className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              disabled={isSubmitting}
-            >
-              {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
-            </button>
+            ))}
           </div>
 
-          {!isLogin && (
-            <p className="mt-4 text-xs text-muted-foreground text-center">
-              The first account created will be an admin. All subsequent accounts will be collectors.
-            </p>
-          )}
+          <div className="h-7 mb-2 text-center">
+            {isSubmitting ? (
+              <span className="inline-flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Signing in...
+              </span>
+            ) : error ? (
+              <p className="text-destructive font-semibold" role="alert">{error}</p>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            {KEYS.map((key) => (
+              <Button
+                key={key}
+                type="button"
+                variant="outline"
+                className="h-16 text-2xl font-bold"
+                disabled={isSubmitting}
+                onClick={() => addDigit(key)}
+              >
+                {key}
+              </Button>
+            ))}
+            <div />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-16 text-2xl font-bold"
+              disabled={isSubmitting}
+              onClick={() => addDigit('0')}
+            >
+              0
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-16"
+              disabled={isSubmitting || pin.length === 0}
+              onClick={removeDigit}
+              aria-label="Delete last digit"
+            >
+              <Delete className="w-7 h-7" />
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

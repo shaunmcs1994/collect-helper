@@ -161,6 +161,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          allowed_location: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -169,6 +170,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowed_location?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -176,11 +178,37 @@ export type Database = {
           user_id: string
         }
         Update: {
+          allowed_location?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      staff_pins: {
+        Row: {
+          allowed_location: string | null
+          created_at: string
+          display_name: string
+          pin: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_location?: string | null
+          created_at?: string
+          display_name: string
+          pin: string
+          user_id?: string | null
+        }
+        Update: {
+          allowed_location?: string | null
+          created_at?: string
+          display_name?: string
+          pin?: string
+          user_id?: string | null
         }
         Relationships: []
       }

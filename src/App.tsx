@@ -20,8 +20,8 @@ import { Loader2 } from "lucide-react";
 const queryClient = new QueryClient();
 
 // Protected route wrapper
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+function ProtectedRoute({ children, allShopsOnly }: { children: React.ReactNode; allShopsOnly?: boolean }) {
+  const { user, isLoading, allowedLocation } = useAuth();
 
   if (isLoading) {
     return (
@@ -33,6 +33,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  if (allShopsOnly && allowedLocation) {
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -98,7 +102,7 @@ function AppRoutes() {
       <Route
         path="/upload"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allShopsOnly>
             <AppLayout>
               <UploadPage />
             </AppLayout>
@@ -108,7 +112,7 @@ function AppRoutes() {
       <Route
         path="/backup"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allShopsOnly>
             <AppLayout>
               <BackupPage />
             </AppLayout>

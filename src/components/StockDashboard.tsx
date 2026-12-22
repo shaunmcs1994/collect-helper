@@ -10,10 +10,13 @@ import { EmojiPicker } from '@/components/EmojiPicker';
 import { toast } from 'sonner';
 import { StockItem } from '@/types/order';
 import { christmasDay } from '@/utils/christmas';
+import { isExcludedFromStock } from '@/utils/stockExclusions';
+import { useAuth } from '@/hooks/useAuth';
 
 export function StockDashboard() {
   const { orders, productEmojis, productColors, setProductEmoji, setProductColor } = useOrders();
   const [searchTerm, setSearchTerm] = useState('');
+  const { allowedLocation } = useAuth();
   const [activeLocation, setActiveLocation] = useState<string>('all');
 
   // Filter orders by location
@@ -29,6 +32,7 @@ export function StockDashboard() {
 
     filteredOrders.forEach(order => {
       order.products.forEach(product => {
+        if (isExcludedFromStock(product.name)) return;
         const existing = stockMap.get(product.name) || {
           productName: product.name,
           totalOrdered: 0,
@@ -133,7 +137,7 @@ export function StockDashboard() {
     <div className="space-y-6">
       {/* Location Tabs */}
       <Tabs value={activeLocation} onValueChange={setActiveLocation} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-14">
+        <TabsList className={allowedLocation ? 'hidden' : 'grid w-full grid-cols-4 h-14'}>
           <TabsTrigger value="all" className="text-lg font-medium">
             All Locations
           </TabsTrigger>
@@ -153,7 +157,7 @@ export function StockDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="countdown-indicator">
               <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-1">
-                {activeLocation === 'all' ? 'Total Remaining' : `${activeLocation.charAt(0).toUpperCase() + activeLocation.slice(1)} Remaining`}
+                {activeLocation === 'all' ? (allowedLocation ? `${allowedLocation} Remaining` : 'Total Remaining') : `${activeLocation.charAt(0).toUpperCase() + activeLocation.slice(1)} Remaining`}
               </p>
               <p className="text-5xl font-bold text-primary">{totalRemaining}</p>
               <p className="text-base text-muted-foreground mt-1">orders to collect</p>
