@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { compareCollectionOrders, CollectionSort } from '@/utils/collectionTime';
 import { useOrders } from '@/context/OrderContext';
 import { Order, Product } from '@/types/order';
 import { Card } from '@/components/ui/card';
@@ -41,6 +43,7 @@ function DayCell({ date, orders, viewMode, isCurrentMonth, onDayClick, selection
   
   return (
     <div
+      data-testid={`calendar-day-${dateStr}`}
       onClick={handleClick}
       className={`
         min-h-[100px] p-2 border border-border/50 rounded-lg transition-all relative
@@ -402,6 +405,15 @@ interface SelectedDayModalProps {
 
 function SelectedDayModal({ date, orders, onClose }: SelectedDayModalProps) {
   const { logPrint, getLatestPrintLog } = useOrders();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sortParam = searchParams.get('collectionSort');
+  const collectionSort: CollectionSort = sortParam === 'time-asc' || sortParam === 'time-desc' ? sortParam : 'name';
+  const sortedOrders = useMemo(() => [...orders].sort((a, b) => compareCollectionOrders(a, b, collectionSort)), [orders, collectionSort]);
+  const changeSort = (sort: CollectionSort) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set('collectionSort', sort);
+    return next;
+  }, { replace: true });
   const [printLocation, setPrintLocation] = useState<LocationFilter>('all');
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [printNewOnly, setPrintNewOnly] = useState(false);
@@ -458,8 +470,8 @@ function SelectedDayModal({ date, orders, onClose }: SelectedDayModalProps) {
     } else if (printNewOnly && newOrderIds.size > 0) {
       filtered = filtered.filter(o => newOrderIds.has(o.id));
     }
-    return filtered.sort((a, b) => a.collectionName.toLowerCase().localeCompare(b.collectionName.toLowerCase()));
-  }, [pendingOrders, printLocation, printNewOnly, printSelectedOnly, selectedOrderIds, newOrderIds]);
+    return filtered.sort((a, b) => compareCollectionOrders(a, b, collectionSort));
+  }, [pendingOrders, printLocation, printNewOnly, printSelectedOnly, selectedOrderIds, newOrderIds, collectionSort]);
   
   const filteredRegular = printableOrders.filter(o => !o.isCustomCake);
   const filteredCustom = printableOrders.filter(o => o.isCustomCake);
@@ -767,6 +779,16 @@ function SelectedDayModal({ date, orders, onClose }: SelectedDayModalProps) {
           </div>
         )}
         
+        <div className="mb-4 space-y-2">
+          <p className="font-semibold flex items-center gap-2"><Clock className="w-4 h-4" />Sort orders by</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sort orders by">
+            <Button variant={collectionSort === 'name' ? 'default' : 'outline'} aria-pressed={collectionSort === 'name'} onClick={() => changeSort('name')}>Customer name</Button>
+            <Button variant={collectionSort === 'time-asc' ? 'default' : 'outline'} aria-pressed={collectionSort === 'time-asc'} onClick={() => changeSort('time-asc')}>Collection time: earliest first</Button>
+            <Button variant={collectionSort === 'time-desc' ? 'default' : 'outline'} aria-pressed={collectionSort === 'time-desc'} onClick={() => changeSort('time-desc')}>Collection time: latest first</Button>
+          </div>
+          {collectionSort !== 'name' && <p className="text-sm text-muted-foreground">Orders without a collection time appear last. Print sheets follow this order, with custom cakes kept separate.</p>}
+        </div>
+
         {/* Select controls */}
         {pendingOrders.length > 0 && (
           <div className="flex items-center justify-between mb-2">
@@ -782,8 +804,8 @@ function SelectedDayModal({ date, orders, onClose }: SelectedDayModalProps) {
           </div>
         )}
 
-        <div className="space-y-3">
-          {orders.map((order) => {
+        <div className="space-y-3" data-testid="day-order-list">
+          {sortedOrders.map((order) => {
             const isNewOrder = newOrderIds.has(order.id);
             const isChecked = selectedOrderIds.has(order.id);
             return (
