@@ -21,31 +21,32 @@ export type Database = {
           collection_date: string
           collection_location: string
           created_at: string
-          custom_images: Json
+          custom_images: NonNullable<Json>
           custom_notes: string | null
           customer_name: string
           id: string
           is_custom_cake: boolean
           order_number: string
           pickup_time: string | null
-          products: Json
+          products: NonNullable<Json>
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           collected_at?: string | null
           collected_by?: string | null
           collection_date: string
           collection_location: string
           created_at?: string
-          custom_images?: Json
+          custom_images?: NonNullable<Json>
           custom_notes?: string | null
           customer_name: string
           id?: string
           is_custom_cake?: boolean
           order_number: string
           pickup_time?: string | null
-          products?: Json
+          products?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -55,14 +56,14 @@ export type Database = {
           collection_date?: string
           collection_location?: string
           created_at?: string
-          custom_images?: Json
+          custom_images?: NonNullable<Json>
           custom_notes?: string | null
           customer_name?: string
           id?: string
           is_custom_cake?: boolean
           order_number?: string
           pickup_time?: string | null
-          products?: Json
+          products?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -74,6 +75,7 @@ export type Database = {
           order_id: string
           print_log_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           order_id: string
@@ -110,6 +112,7 @@ export type Database = {
           printed_at: string
           printed_by: string | null
         }
+        ComputedFields: never
         Insert: {
           collection_date: string
           id?: string
@@ -137,6 +140,7 @@ export type Database = {
           product_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -163,6 +167,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -186,6 +191,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -205,7 +211,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cleanup_old_collected_orders: { Args: never; Returns: undefined }
+      cleanup_old_collected_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
