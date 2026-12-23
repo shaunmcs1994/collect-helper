@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useOrders } from '@/context/OrderContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Package, TrendingDown, CheckCircle, Search, Download } from 'lucide-react';
+import { Package, TrendingDown, CheckCircle, Search, Download, AlertTriangle } from 'lucide-react';
 import { getProductStyle } from '@/utils/productColors';
 import { EmojiPicker } from '@/components/EmojiPicker';
 import { toast } from 'sonner';
@@ -13,12 +14,22 @@ import { christmasDay } from '@/utils/christmas';
 import { isExcludedFromStock } from '@/utils/stockExclusions';
 import { useAuth } from '@/hooks/useAuth';
 import { buildStockExportCsv, STOCK_STORES } from '@/utils/stockExport';
+import { earlyCollectionNote } from '@/utils/earlyCollection';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export function StockDashboard() {
   const { orders, productEmojis, productColors, setProductEmoji, setProductColor } = useOrders();
   const [searchTerm, setSearchTerm] = useState('');
   const { allowedLocation } = useAuth();
-  const [activeLocation, setActiveLocation] = useState<string>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedLocation = searchParams.get('stockStore') || 'all';
+  const activeLocation = allowedLocation?.toLowerCase() ||
+    (['wilmslow', 'manchester', 'chester'].includes(requestedLocation) ? requestedLocation : 'all');
+  const setActiveLocation = (location: string) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set('stockStore', location);
+    return next;
+  });
 
   // Filter orders by location
   const getFilteredOrders = (location: string) => {
@@ -90,6 +101,10 @@ export function StockDashboard() {
   const remaining24 = getRemainingForLocation(activeLocation, '24');
   const totalRemaining = getRemainingForLocation(activeLocation);
   const totalCollected = filteredOrders.filter(o => o.status === 'collected').length;
+  const earlyCollections = filteredOrders.flatMap(order => {
+    const note = earlyCollectionNote(order);
+    return note ? [{ order, note }] : [];
+  });
 
   const filteredStockItems = stockItems.filter(item =>
     item.productName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -101,13 +116,15 @@ export function StockDashboard() {
       : allowedLocation ? [allowedLocation] : STOCK_STORES;
     const csvContent = buildStockExportCsv(filteredOrders, stores);
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `stock-levels-${activeLocation}-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
     toast.success('Stock list exported successfully');
   };
 
@@ -197,7 +214,19 @@ export function StockDashboard() {
                   (click emoji to customize)
                 </span>
               </h3>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="space-y-1">
+                  <label htmlFor="stock-export-store" className="block text-sm font-semibold">Shop to view & export</label>
+                  <Select value={activeLocation} onValueChange={setActiveLocation} disabled={!!allowedLocation}>
+                    <SelectTrigger id="stock-export-store" className="w-44" aria-label="Shop to view & export"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {!allowedLocation && <SelectItem value="all">All Locations</SelectItem>}
+                      {(allowedLocation ? [allowedLocation] : STOCK_STORES).map(store => (
+                        <SelectItem key={store} value={store.toLowerCase()}>{store}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="relative flex-1 sm:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -209,7 +238,7 @@ export function StockDashboard() {
                 </div>
                 <Button variant="outline" size="sm" onClick={exportStockList}>
                   <Download className="w-4 h-4 mr-2" />
-                  Export
+                  {activeLocation === 'all' ? 'Export' : `Export ${activeLocation.charAt(0).toUpperCase() + activeLocation.slice(1)}`}
                 </Button>
               </div>
             </div>
@@ -305,6 +334,24 @@ export function StockDashboard() {
                 })
               )}
             </div>
+          </Card>
+
+          <Card className="p-5 space-y-3">
+            <h3 className="text-lg font-bold flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning-foreground" />Notes — Early collections ({earlyCollections.length})</h3>
+            <p className="text-base text-muted-foreground">Orders collected before their booked day. These are already removed from remaining stock for their booked day.</p>
+            {earlyCollections.length === 0 ? (
+              <p>No early collections recorded for this shop selection.</p>
+            ) : (
+              <ul className="space-y-3">
+                {earlyCollections.map(({ order, note }) => (
+                  <li key={order.id} className="p-4 rounded-lg bg-warning/10 border border-warning/40">
+                    <p className="font-bold">{order.orderNumber} — {order.collectionName} · {order.collectionLocation}</p>
+                    <p className="font-semibold text-warning-foreground">{note}</p>
+                    <p>{order.products.filter(product => !isExcludedFromStock(product.name)).map(product => `${product.quantity} × ${product.name}`).join('; ')}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
         </TabsContent>
       </Tabs>

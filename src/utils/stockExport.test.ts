@@ -33,4 +33,24 @@ describe('buildStockExportCsv', () => {
     const csv = buildStockExportCsv([order('1', '2026-12-23', 'Wilmslow', 1, 'pending', 'Cake Topper - Text')]);
     expect(csv.split('\n')).toHaveLength(1);
   });
+
+  it('only counts the selected shop and excludes other shops entirely', () => {
+    const csv = buildStockExportCsv([
+      order('1', '2026-12-23', 'Wilmslow', 1),
+      order('2', '2026-12-24', 'Wilmslow', 2),
+      order('3', '2026-12-23', 'Manchester', 10),
+      order('4', '2026-12-24', 'Chester', 5, 'pending', 'Chester cake'),
+    ], ['Wilmslow']);
+    expect(csv).not.toContain('Manchester');
+    expect(csv).not.toContain('Chester');
+    expect(csv.split('\n')[1]).toBe('Biscoff Yule Log,3,0,3,1,2,1,2,');
+  });
+
+  it('includes early-collection notes and does not count collected items as remaining', () => {
+    const csv = buildStockExportCsv([
+      { ...order('1', '2026-12-24', 'Wilmslow', 2, 'collected'), collectedAt: '2026-12-23T11:00:00Z' },
+    ], ['Wilmslow']);
+    expect(csv).toContain('Biscoff Yule Log,2,2,0,0,0,0,0,');
+    expect(csv).toContain('Collected early — collected 23/12/2026, booked for 24/12/2026');
+  });
 });

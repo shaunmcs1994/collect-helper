@@ -16,6 +16,7 @@ import {
 import { Check, MapPin, Calendar, Package, Hash, Phone, Undo2, AlertTriangle } from 'lucide-react';
 import { getProductStyle, getConfusableWarning } from '@/utils/productColors';
 import { format, parseISO } from 'date-fns';
+import { earlyCollectionNote } from '@/utils/earlyCollection';
 
 // Format ISO date to UK format DD/MM/YYYY
 function formatDateUK(isoDate: string): string {
@@ -46,6 +47,7 @@ export function OrderCard({ order }: OrderCardProps) {
   };
 
   const totalItems = order.products.reduce((sum, p) => sum + p.quantity, 0);
+  const earlyNote = earlyCollectionNote(order);
   
   // Check if this order has any confusable products
   const hasConfusableProducts = order.products.some(p => getConfusableWarning(p.name));
@@ -148,6 +150,13 @@ export function OrderCard({ order }: OrderCardProps) {
             })}
           </ul>
         </div>
+
+        {earlyNote && (
+          <div className="p-3 bg-warning/20 border border-warning/40 rounded-lg mb-4">
+            <p className="font-bold text-warning-foreground flex items-center gap-2"><AlertTriangle className="w-5 h-5" />Collection note</p>
+            <p className="text-base font-medium text-warning-foreground">{earlyNote}</p>
+          </div>
+        )}
 
         {/* Collection info (if collected) */}
         {order.status === 'collected' && order.collectedAt && (
