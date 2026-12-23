@@ -12,6 +12,7 @@ import { StockItem } from '@/types/order';
 import { christmasDay } from '@/utils/christmas';
 import { isExcludedFromStock } from '@/utils/stockExclusions';
 import { useAuth } from '@/hooks/useAuth';
+import { buildStockExportCsv, STOCK_STORES } from '@/utils/stockExport';
 
 export function StockDashboard() {
   const { orders, productEmojis, productColors, setProductEmoji, setProductColor } = useOrders();
@@ -95,24 +96,11 @@ export function StockDashboard() {
   );
 
   const exportStockList = () => {
-    const headers = ['Product', 'Ordered', 'Collected', 'Remaining', 'Wilmslow', 'Manchester', 'Chester', '23rd', '24th'];
-    const rows = stockItems.map(item => [
-      item.productName,
-      item.totalOrdered,
-      item.totalCollected,
-      item.remaining,
-      item.remainingWilmslow,
-      item.remainingManchester,
-      item.remainingChester,
-      item.remaining23,
-      item.remaining24
-    ]);
-    
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.join(','))
-    ].join('\n');
-    
+    const stores = activeLocation !== 'all'
+      ? [activeLocation.charAt(0).toUpperCase() + activeLocation.slice(1)]
+      : allowedLocation ? [allowedLocation] : STOCK_STORES;
+    const csvContent = buildStockExportCsv(filteredOrders, stores);
+
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
