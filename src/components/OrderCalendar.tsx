@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { compareCollectionOrders, CollectionSort } from '@/utils/collectionTime';
@@ -114,7 +115,7 @@ interface CakeCardProps {
 }
 
 function CakeCard({ order }: CakeCardProps) {
-  const totalItems = order.products.reduce((sum, p) => sum + p.quantity, 0);
+  const totalItems = order.products.reduce((sum, p) => sum + productQuantity(p), 0);
   const locationColor = order.collectionLocation === 'Manchester' ? '#3b82f6' : order.collectionLocation === 'Chester' ? '#16a34a' : '#eab308';
   const isCustom = order.isCustomCake;
   
@@ -201,9 +202,9 @@ function CakeCard({ order }: CakeCardProps) {
                       )}
                     </div>
                     <span className={`text-lg font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
-                      product.quantity > 1 ? 'bg-destructive/20 text-destructive' : 'bg-primary/20'
+                      productQuantity(product) > 1 ? 'bg-destructive/20 text-destructive' : 'bg-primary/20'
                     }`}>
-                      ×{product.quantity}
+                      ×{productQuantity(product)}
                     </span>
                   </div>
                   {product.properties && product.properties.length > 0 && (
@@ -871,7 +872,7 @@ function SelectedDayModal({ date, orders, onClose }: SelectedDayModalProps) {
                 <div className="flex items-center gap-1 mb-1">
                   <Package className="w-4 h-4 text-muted-foreground" />
                   <span>
-                    {order.products.map(p => `${p.name} ×${p.quantity}`).join(', ')}
+                    {order.products.map(p => `${p.name} ×${productQuantity(p)}`).join(', ')}
                   </span>
                 </div>
                 {order.products.some(p => p.properties && p.properties.length > 0) && (

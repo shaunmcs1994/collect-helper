@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import { Order } from '@/types/order';
 import { christmasDay } from '@/utils/christmas';
 import { isExcludedFromStock } from '@/utils/stockExclusions';
@@ -31,12 +32,12 @@ export function buildStockExportCsv(orders: Order[], stores: readonly string[] =
       const row = rows.get(product.name) ?? { ordered: 0, collected: 0, left: {}, notes: new Set<string>() };
       const note = earlyCollectionNote(order);
       if (note) row.notes.add(`${order.orderNumber} (${order.collectionName}, ${order.collectionLocation}): ${note}`);
-      row.ordered += product.quantity;
+      row.ordered += productQuantity(product);
       if (order.status === 'collected') {
-        row.collected += product.quantity;
+        row.collected += productQuantity(product);
       } else if (day && store) {
         const k = `${store}|${day}`;
-        row.left[k] = (row.left[k] ?? 0) + product.quantity;
+        row.left[k] = (row.left[k] ?? 0) + productQuantity(product);
       }
       rows.set(product.name, row);
     }

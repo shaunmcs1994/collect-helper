@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import { useState } from 'react';
 import { Order } from '@/types/order';
 import { StatusBadge } from './StatusBadge';
@@ -46,7 +47,7 @@ export function OrderCard({ order }: OrderCardProps) {
     setShowRevertConfirmation(false);
   };
 
-  const totalItems = order.products.reduce((sum, p) => sum + p.quantity, 0);
+  const totalItems = order.products.reduce((sum, p) => sum + productQuantity(p), 0);
   const earlyNote = earlyCollectionNote(order);
   
   // Check if this order has any confusable products
@@ -118,7 +119,7 @@ export function OrderCard({ order }: OrderCardProps) {
             {order.products.map((product, index) => {
               const style = getProductStyle(product.name, productEmojis, productColors);
               const warning = getConfusableWarning(product.name);
-              const isMultiple = product.quantity > 1;
+              const isMultiple = productQuantity(product) > 1;
               
               return (
                 <li
@@ -136,7 +137,7 @@ export function OrderCard({ order }: OrderCardProps) {
                         ? 'text-red-600 bg-red-100 border-2 border-red-300' 
                         : 'text-primary bg-primary/10'
                     }`}>
-                      ×{product.quantity}
+                      ×{productQuantity(product)}
                     </span>
                     <div>
                       <span className="text-lg font-bold">{product.name}</span>
@@ -214,7 +215,7 @@ export function OrderCard({ order }: OrderCardProps) {
                   {order.products.map((product, index) => {
                     const style = getProductStyle(product.name, productEmojis, productColors);
                     const warning = getConfusableWarning(product.name);
-                    const isMultiple = product.quantity > 1;
+                    const isMultiple = productQuantity(product) > 1;
                     
                     return (
                       <div 
@@ -231,7 +232,7 @@ export function OrderCard({ order }: OrderCardProps) {
                             isMultiple 
                               ? 'text-red-600 bg-red-100 border-2 border-red-300' 
                               : 'text-primary'
-                          }`}>×{product.quantity}</span>
+                          }`}>×{productQuantity(product)}</span>
                           <span className="text-xl font-bold text-foreground">{product.name}</span>
                         </div>
                         {warning && (

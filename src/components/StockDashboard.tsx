@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useOrders } from '@/context/OrderContext';
@@ -57,22 +58,22 @@ export function StockDashboard() {
           remainingChester: 0,
         };
 
-        existing.totalOrdered += product.quantity;
+        existing.totalOrdered += productQuantity(product);
         if (order.status === 'collected') {
-          existing.totalCollected += product.quantity;
+          existing.totalCollected += productQuantity(product);
         } else {
           if (christmasDay(order.collectionDate) === '23') {
-            existing.remaining23 += product.quantity;
+            existing.remaining23 += productQuantity(product);
           } else if (christmasDay(order.collectionDate) === '24') {
-            existing.remaining24 += product.quantity;
+            existing.remaining24 += productQuantity(product);
           }
           // Track remaining by location
           if (order.collectionLocation.toLowerCase() === 'wilmslow') {
-            existing.remainingWilmslow += product.quantity;
+            existing.remainingWilmslow += productQuantity(product);
           } else if (order.collectionLocation.toLowerCase() === 'manchester') {
-            existing.remainingManchester += product.quantity;
+            existing.remainingManchester += productQuantity(product);
           } else if (order.collectionLocation.toLowerCase() === 'chester') {
-            existing.remainingChester += product.quantity;
+            existing.remainingChester += productQuantity(product);
           }
         }
         existing.remaining = existing.totalOrdered - existing.totalCollected;
@@ -347,7 +348,7 @@ export function StockDashboard() {
                   <li key={order.id} className="p-4 rounded-lg bg-warning/10 border border-warning/40">
                     <p className="font-bold">{order.orderNumber} — {order.collectionName} · {order.collectionLocation}</p>
                     <p className="font-semibold text-warning-foreground">{note}</p>
-                    <p>{order.products.filter(product => !isExcludedFromStock(product.name)).map(product => `${product.quantity} × ${product.name}`).join('; ')}</p>
+                    <p>{order.products.filter(product => !isExcludedFromStock(product.name)).map(product => `${productQuantity(product)} × ${product.name}`).join('; ')}</p>
                   </li>
                 ))}
               </ul>

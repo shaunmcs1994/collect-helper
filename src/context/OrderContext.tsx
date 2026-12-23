@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Order, Backup, StockItem } from '@/types/order';
 import { toast } from '@/hooks/use-toast';
@@ -514,21 +515,21 @@ export function OrderProvider({ children }: { children: ReactNode }) {
           remainingChester: 0,
         };
 
-        existing.totalOrdered += product.quantity;
+        existing.totalOrdered += productQuantity(product);
         if (order.status === 'collected') {
-          existing.totalCollected += product.quantity;
+          existing.totalCollected += productQuantity(product);
         } else {
           if (order.collectionDate.endsWith('-23') || order.collectionDate === '23') {
-            existing.remaining23 += product.quantity;
+            existing.remaining23 += productQuantity(product);
           } else if (order.collectionDate.endsWith('-24') || order.collectionDate === '24') {
-            existing.remaining24 += product.quantity;
+            existing.remaining24 += productQuantity(product);
           }
           if (order.collectionLocation.toLowerCase() === 'wilmslow') {
-            existing.remainingWilmslow += product.quantity;
+            existing.remainingWilmslow += productQuantity(product);
           } else if (order.collectionLocation.toLowerCase() === 'manchester') {
-            existing.remainingManchester += product.quantity;
+            existing.remainingManchester += productQuantity(product);
           } else if (order.collectionLocation.toLowerCase() === 'chester') {
-            existing.remainingChester += product.quantity;
+            existing.remainingChester += productQuantity(product);
           }
         }
         existing.remaining = existing.totalOrdered - existing.totalCollected;

@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -116,7 +117,7 @@ export function OrderDetailModal({ order, open, onOpenChange }: OrderDetailModal
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Products</p>
-              <p className="font-medium">{order.products.map(p => `${p.quantity}x ${p.name}`).join(', ')}</p>
+              <p className="font-medium">{order.products.map(p => `${productQuantity(p)}x ${p.name}`).join(', ')}</p>
             </div>
           </div>
 

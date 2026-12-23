@@ -1,3 +1,4 @@
+import { productQuantity } from '@/utils/productQuantity';
 import { useState, useMemo } from 'react';
 import { useOrders } from '@/context/OrderContext';
 import { Order } from '@/types/order';
@@ -20,7 +21,7 @@ interface CakeCardProps {
 }
 
 function CakeCard({ order }: CakeCardProps) {
-  const totalItems = order.products.reduce((sum, p) => sum + p.quantity, 0);
+  const totalItems = order.products.reduce((sum, p) => sum + productQuantity(p), 0);
   
   return (
     <div className="cake-card border-2 border-foreground rounded-lg p-6 break-inside-avoid bg-white">
@@ -69,9 +70,9 @@ function CakeCard({ order }: CakeCardProps) {
             <div key={i} className="flex justify-between items-center p-3 bg-muted/20 rounded-lg">
               <span className="text-lg font-medium">{product.name}</span>
               <span className={`text-xl font-bold px-3 py-1 rounded-full ${
-                product.quantity > 1 ? 'bg-destructive/20 text-destructive' : 'bg-primary/20'
+                productQuantity(product) > 1 ? 'bg-destructive/20 text-destructive' : 'bg-primary/20'
               }`}>
-                ×{product.quantity}
+                ×{productQuantity(product)}
               </span>
             </div>
           ))}

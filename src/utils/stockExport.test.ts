@@ -54,3 +54,13 @@ describe('buildStockExportCsv', () => {
     expect(csv).toContain('Collected early — collected 23/12/2026, booked for 24/12/2026');
   });
 });
+
+it('exports pieces rather than packs by shop and date', () => {
+  const pending = order('pack', '2026-12-23', 'Wilmslow', 2, 'pending', 'Cinnamon Rolls');
+  pending.products[0].variant_title = '4';
+  const collected = order('pies', '2026-12-24', 'Wilmslow', 1, 'collected', 'Mince Pies');
+  collected.products[0].variant_title = '10';
+  const csv = buildStockExportCsv([pending, collected], ['Wilmslow']);
+  expect(csv).toContain('Cinnamon Rolls,8,0,8,8,0,8,0,');
+  expect(csv).toContain('Mince Pies,10,10,0,0,0,0,0,');
+});
