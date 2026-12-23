@@ -163,11 +163,12 @@ export default function PendingOrders() {
     
     // Apply search
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+      const query = searchQuery.trim().toLowerCase();
       orders = orders.filter(o => 
         o.orderNumber.toLowerCase().includes(query) ||
         o.collectionName.toLowerCase().includes(query) ||
-        (o.alternativeName && o.alternativeName.toLowerCase().includes(query))
+        (o.alternativeName && o.alternativeName.toLowerCase().includes(query)) ||
+        o.products.some(product => product.name.toLowerCase().includes(query))
       );
     }
     
@@ -386,7 +387,7 @@ export default function PendingOrders() {
       <SearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        placeholder="Filter by name or order number..."
+        placeholder="Filter by name, order number or product..."
       />
 
       {/* Filters */}
