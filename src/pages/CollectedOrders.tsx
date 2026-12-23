@@ -5,6 +5,7 @@ import { OrderFilters } from '@/components/OrderFilters';
 import { SearchBar } from '@/components/SearchBar';
 import { CollectionDate, LocationFilter } from '@/types/order';
 import { CheckCircle } from 'lucide-react';
+import { orderMatchesSearch } from '@/lib/orderSearch';
 
 export default function CollectedOrders() {
   const [dateFilter, setDateFilter] = useState<CollectionDate>('all');
@@ -25,12 +26,7 @@ export default function CollectedOrders() {
     
     // Apply search
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      orders = orders.filter(o => 
-        o.orderNumber.toLowerCase().includes(query) ||
-        o.collectionName.toLowerCase().includes(query) ||
-        (o.alternativeName && o.alternativeName.toLowerCase().includes(query))
-      );
+      orders = orders.filter(order => orderMatchesSearch(order, searchQuery));
     }
     
     // Sort by collection time (most recent first)
@@ -64,7 +60,7 @@ export default function CollectedOrders() {
       <SearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        placeholder="Filter by name or order number..."
+        placeholder="Filter by name, order number or product..."
       />
 
       {/* Filters */}

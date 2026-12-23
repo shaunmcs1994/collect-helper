@@ -1,4 +1,5 @@
 import { productQuantity } from '@/utils/productQuantity';
+import { orderMatchesSearch } from '@/lib/orderSearch';
 import { useState, useMemo } from 'react';
 import { useOrders } from '@/context/OrderContext';
 import { OrderCard } from '@/components/OrderCard';
@@ -164,13 +165,7 @@ export default function PendingOrders() {
     
     // Apply search
     if (searchQuery.trim()) {
-      const query = searchQuery.trim().toLowerCase();
-      orders = orders.filter(o => 
-        o.orderNumber.toLowerCase().includes(query) ||
-        o.collectionName.toLowerCase().includes(query) ||
-        (o.alternativeName && o.alternativeName.toLowerCase().includes(query)) ||
-        o.products.some(product => product.name.toLowerCase().includes(query))
-      );
+      orders = orders.filter(order => orderMatchesSearch(order, searchQuery));
     }
     
     // Sort alphabetically by collection name

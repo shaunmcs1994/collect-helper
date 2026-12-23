@@ -42,7 +42,7 @@ export default function OrderLookup() {
       <header>
         <h1 className="text-3xl font-bold mb-2">Order Lookup</h1>
         <p className="text-lg text-muted-foreground">
-          Search by customer name or order number
+          Search by customer name, order number or product
         </p>
       </header>
 
@@ -66,7 +66,7 @@ export default function OrderLookup() {
       <SearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        placeholder="Type customer name or order number..."
+        placeholder="Type customer name, order number or product..."
       />
 
       {/* Results */}

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import { Order, Backup, StockItem } from '@/types/order';
 import { toast } from '@/hooks/use-toast';
 import { christmasDates } from '@/utils/christmas';
+import { orderMatchesSearch } from '@/lib/orderSearch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
@@ -489,13 +490,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
   const searchOrders = useCallback((query: string) => {
     if (!query.trim()) return orders;
-    
-    const lowerQuery = query.toLowerCase().trim();
-    return orders.filter(order => 
-      order.orderNumber.toLowerCase().includes(lowerQuery) ||
-      order.collectionName.toLowerCase().includes(lowerQuery) ||
-      (order.alternativeName && order.alternativeName.toLowerCase().includes(lowerQuery))
-    );
+    return orders.filter(order => orderMatchesSearch(order, query));
   }, [orders]);
 
   const getStockSummary = useCallback((): StockItem[] => {
