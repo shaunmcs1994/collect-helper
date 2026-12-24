@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Check, MapPin, Calendar, Package, Hash, Phone, Undo2, AlertTriangle } from 'lucide-react';
+import { Check, Clock, MapPin, Calendar, Package, Hash, Phone, Undo2, AlertTriangle } from 'lucide-react';
 import { getProductStyle, getConfusableWarning } from '@/utils/productColors';
 import { format, parseISO } from 'date-fns';
 import { earlyCollectionNote } from '@/utils/earlyCollection';
@@ -81,6 +81,12 @@ export function OrderCard({ order }: OrderCardProps) {
             <Calendar className="w-5 h-5 text-primary" />
             <span className="font-medium">{formatDateUK(order.collectionDate)}</span>
           </div>
+          {order.pickupTime && (
+            <div className="flex items-center gap-2 px-3 py-2 bg-secondary rounded-lg">
+              <Clock className="w-5 h-5 text-primary" />
+              <span className="font-medium">{order.pickupTime}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 px-3 py-2 bg-secondary rounded-lg">
             <MapPin className="w-5 h-5 text-primary" />
             <span className="font-medium">{order.collectionLocation}</span>
